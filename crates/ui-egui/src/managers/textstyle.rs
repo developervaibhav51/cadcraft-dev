@@ -17,7 +17,6 @@ use craft::ui::contract::{Bind, Entry, Props as _, Show, ShowContainer};
 use craft::ui::dialog::Dialog;
 use craft::ui::display::{Shade, Text as UiText};
 use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::pickers::Select;
 use craft::ui::runtime::focus::FocusRequest;
 use craft::ui::runtime::overlay::{self, CloseReason};
 use craft::ui::style::TypeRole;
@@ -410,7 +409,7 @@ pub(super) fn dialog(app: &mut CadApp, ctx: &egui::Context, open: &mut bool) -> 
     let dialog = Dialog::new(crate::tl!("Text Style")).opened(Bind::bound(&mut keep));
     // The name and confirmation prompts should fit their contents, even after resizing the editor.
     let (id, dialog) = match page_before {
-        Page::Main => (egui::Id::unique(STATE), dialog.resizable(true).overlay(|layer| layer.size(vec2(720.0, 458.0)))),
+        Page::Main => (egui::Id::unique(STATE), dialog.resizable(true).overlay(|layer| layer.size(vec2(720.0, 400.0)))),
         Page::New => (egui::Id::unique((STATE, "new")), dialog.resizable(true).overlay(|layer| layer.size(vec2(354.0, 146.0)))),
         Page::Confirm => (egui::Id::unique((STATE, "confirm")), dialog.resizable(true).overlay(|layer| layer.size(vec2(410.0, 154.0)))),
     };
@@ -667,7 +666,8 @@ fn main_page(
             let styles = UiText::new(crate::tl!("Styles")).role(TypeRole::BodyStrong).show(ui);
             let focus_target = style_list(ui, d, st, current, used, actions, &mut pending);
             let filters = [Entry::new(false, crate::tl!("All styles")), Entry::new(true, crate::tl!("Styles in use"))];
-            let filter = Select::new(crate::tl!("Styles"), Bind::bound(&mut st.in_use_only), &filters).show(ui).response.labelled_by(styles.id);
+            let filter =
+                crate::framework::select(crate::tl!("Styles"), Bind::bound(&mut st.in_use_only), &filters).show(ui).response.labelled_by(styles.id);
             // The dialog opens on the chosen style, so a keyboard user starts there rather than in
             // the document behind it; the filter takes the focus when it hides every style.
             if st.take_focus {
@@ -889,7 +889,7 @@ fn font_group(ui: &mut egui::Ui, st: &mut State, v: &mut TextStyle, fonts: &[Fon
                 overlay::request_close(&ctx, *popup, CloseReason::Escape);
             }
         }
-        let font_name = Select::new(crate::tl!("Font Name"), Bind::given(shown.clone()), &names)
+        let font_name = crate::framework::select(crate::tl!("Font Name"), Bind::given(shown.clone()), &names)
             .id(font_id)
             .searchable()
             .search_label(crate::tl!("Search fonts"))
@@ -922,10 +922,11 @@ fn font_group(ui: &mut egui::Ui, st: &mut State, v: &mut TextStyle, fonts: &[Fon
             .filter(|e| face.as_ref().is_some_and(|f| f.family == e.family))
             .map(|e| Entry::new(e.file.clone(), e.style.clone()))
             .collect::<Vec<_>>();
-        let style = Select::new(crate::tl!("Font Style"), Bind::given(face.as_ref().map(|f| f.file.clone()).unwrap_or_default()), &styles)
-            .enabled(face.is_some())
-            .unlisted_label(crate::tl!("Regular"))
-            .show(ui);
+        let style =
+            crate::framework::select(crate::tl!("Font Style"), Bind::given(face.as_ref().map(|f| f.file.clone()).unwrap_or_default()), &styles)
+                .enabled(face.is_some())
+                .unlisted_label(crate::tl!("Regular"))
+                .show(ui);
         style.response.labelled_by(style_label.id);
         if let Some(file) = style.events.committed() {
             v.font = file.clone();
